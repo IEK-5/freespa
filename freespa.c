@@ -1298,7 +1298,10 @@ JulianDay EQSO_i(struct tm *ut, int E, double *delta_t)
 	JDE=JDE+0.00001*S/L;
 	
 	// compute delta t
-	dt=get_delta_t(ut);
+	if (delta_t)
+		dt=*delta_t;
+	else
+		dt=get_delta_t(ut);
 	// populate struct
 	JD.JD=JDE-dt/86400.0; // is this right, the JDE from this algorithm is julian day?
 	JD.JDE=JDE; 
