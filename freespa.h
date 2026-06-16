@@ -84,14 +84,14 @@ _Static_assert ((FS_TIME_T) -1 < 0    , "error: FS_TIME_T type is not signed");
 
 // some error codes for the error flag in sol_pos
 // errors are be combined with a binary OR
-#define _FREESPA_DEU_OOR		0X01	// ΔUT1 out of range
-#define _FREESPA_LON_OOR		0X02	// longitude out of range
-#define _FREESPA_LAT_OOR		0X04	// latitude out of range
-#define _FREESPA_ELE_OOR		0X08	// elevation out of range
-#define _FREESPA_PRE_OOR		0X10	// pressure out of range
-#define _FREESPA_TEM_OOR		0X20	// temperature out of range
-#define _FREESPA_DIP_OOR		0X40	// geometric dip out of range
-#define _FREESPA_GMTIMEF		0X80	// time conversion error 
+#define FREESPA_DEU_OOR		0X01	// ΔUT1 out of range
+#define FREESPA_LON_OOR		0X02	// longitude out of range
+#define FREESPA_LAT_OOR		0X04	// latitude out of range
+#define FREESPA_ELE_OOR		0X08	// elevation out of range
+#define FREESPA_PRE_OOR		0X10	// pressure out of range
+#define FREESPA_TEM_OOR		0X20	// temperature out of range
+#define FREESPA_DIP_OOR		0X40	// geometric dip out of range
+#define FREESPA_GMTIMEF		0X80	// time conversion error 
 
 // container struct for solar position data
 typedef struct sol_pos {
@@ -107,30 +107,30 @@ typedef struct solar_day {
 } solar_day;
 			
 // binary masks to enable/disable computing specific solar day events
-#define _FREESPA_SUNRISE 0X01
-#define _FREESPA_SUNSET  0X02
-#define _FREESPA_CVDAWN  0X04
-#define _FREESPA_CVDUSK  0X08
-#define _FREESPA_NADAWN  0X10
-#define _FREESPA_NADUSK  0X20
-#define _FREESPA_ASDAWN  0X40
-#define _FREESPA_ASDUSK  0X80
+#define FREESPA_SUNRISE 0X01
+#define FREESPA_SUNSET  0X02
+#define FREESPA_CVDAWN  0X04
+#define FREESPA_CVDUSK  0X08
+#define FREESPA_NADAWN  0X10
+#define FREESPA_NADUSK  0X20
+#define FREESPA_ASDAWN  0X40
+#define FREESPA_ASDUSK  0X80
 
 // binary mask variable to configure what solar events SolarDay computes
 // default is all (0XFF)
 extern int SDMASK;
 // status flags
-#define _FREESPA_EV_ERR       20
-#define _FREESPA_EV_NA        10
-#define _FREESPA_EV_OK         0
-#define _FREESPA_EV_SUNABOVE   1
-#define _FREESPA_EV_SUNBELOW  -1
+#define FREESPA_EV_ERR       20
+#define FREESPA_EV_NA        10
+#define FREESPA_EV_OK         0
+#define FREESPA_EV_SUNABOVE   1
+#define FREESPA_EV_SUNBELOW  -1
 
 // defines for the spring/autumn equinox and summer/winter solstice
-#define _FREESPA_SPRINGEQ 0  
-#define _FREESPA_SUMMERSO 1
-#define _FREESPA_AUTUMNEQ 2  
-#define _FREESPA_WINTERSO 3
+#define FREESPA_SPRINGEQ 0  
+#define FREESPA_SUMMERSO 1
+#define FREESPA_AUTUMNEQ 2  
+#define FREESPA_WINTERSO 3
 
 // compute the real solar position
 sol_pos SPA(struct tm *ut, double *delta_t, double delta_ut1, double lon, 

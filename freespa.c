@@ -286,7 +286,7 @@ JulianDay MakeJulianDayEpoch(FS_TIME_T t, double *delta_t, double delta_ut1)
 		JD.JC=0.0;
 		JD.JCE=0.0;
 		JD.JME=0.0;
-		JD.E=_FREESPA_GMTIMEF;
+		JD.E=FREESPA_GMTIMEF;
 	}
 	else
 		JD=MakeJulianDay(&ut, delta_t, delta_ut1);
@@ -550,22 +550,22 @@ int InputCheck(double delta_ut1, double lon,
 	int E=0;
 	
 	if ((delta_ut1<-1)||(delta_ut1>1))
-		E|=_FREESPA_DEU_OOR;
+		E|=FREESPA_DEU_OOR;
 		
 	if ((lon<-M_PI)||(lon>M_PI))
-		E|=_FREESPA_LON_OOR;
+		E|=FREESPA_LON_OOR;
 		
 	if ((lat<-M_PI/2)||(lat>M_PI/2))
-		E|=_FREESPA_LAT_OOR;
+		E|=FREESPA_LAT_OOR;
 	
 	if (e<-EARTH_R)
-		E|=_FREESPA_ELE_OOR;
+		E|=FREESPA_ELE_OOR;
 	
 	if ((p<0)||(p>5000))
-		E|=_FREESPA_PRE_OOR;
+		E|=FREESPA_PRE_OOR;
 		
 	if (T<ABSOLUTEZERO)
-		E|=_FREESPA_TEM_OOR;
+		E|=FREESPA_TEM_OOR;
 	return E;
 }
 
@@ -719,7 +719,7 @@ sol_pos ApSolpos(double (*refr)(double, double, double), double (*irefr)(double,
 	{
 		dip=*gdip;
 		if (fabs(dip)>M_PI/2)
-			P.E|=_FREESPA_DIP_OOR;
+			P.E|=FREESPA_DIP_OOR;
 	}
 	else
 	{
@@ -1069,12 +1069,12 @@ int FindSolZenith(FS_TIME_T t1, FS_TIME_T t2, double z1, double z2, double *delt
  */
 /* binary mask to enable/disable computing specific events
  * i.e. if you only care about sunrise and sunset you may set it to:
- * SDMASK=(_FREESPA_SUNRISE|_FREESPA_SUNSET);
+ * SDMASK=(FREESPA_SUNRISE|FREESPA_SUNSET);
  * and save some computational effort for the rest
  * Note the solar midnight before, solar transit, and solar midnight 
  *      after, are always computed.
  */
-int SDMASK=(_FREESPA_SUNRISE|_FREESPA_SUNSET|_FREESPA_CVDAWN|_FREESPA_CVDUSK|_FREESPA_NADAWN|_FREESPA_NADUSK|_FREESPA_ASDAWN|_FREESPA_ASDUSK);
+int SDMASK=(FREESPA_SUNRISE|FREESPA_SUNSET|FREESPA_CVDAWN|FREESPA_CVDUSK|FREESPA_NADAWN|FREESPA_NADUSK|FREESPA_ASDAWN|FREESPA_ASDUSK);
 solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1, 
                    double lon, double lat, double e, double *gdip, 
                    double p, double T, 
@@ -1088,7 +1088,7 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	int i;
 	
 	for (i=0;i<11;i++)
-		D.status[i]=_FREESPA_EV_NA; 
+		D.status[i]=FREESPA_EV_NA; 
 	
 	if (InputCheck(delta_ut1, lon, lat, e, p, T))
 		return D;
@@ -1110,7 +1110,7 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	// previous low
 	put=gmjtime_r(&tp, D.ev);
 	D.t[0]=tp;
-	D.status[0]=_FREESPA_EV_OK;
+	D.status[0]=FREESPA_EV_OK;
 	D.E[0]=NAN;
 	Pp=SPA(put, delta_t, delta_ut1, lon, lat, e);
 	Pp=refract(Pp,gdip,e,p,T);
@@ -1118,7 +1118,7 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	// current transit
 	put=gmjtime_r(&tc, D.ev+1);
 	D.t[1]=tc;
-	D.status[1]=_FREESPA_EV_OK;
+	D.status[1]=FREESPA_EV_OK;
 	D.E[1]=NAN;
 	Pc=SPA(put, delta_t, delta_ut1, lon, lat, e);
 	Pc=refract(Pc,gdip,e,p,T);
@@ -1126,7 +1126,7 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	// next low
 	put=gmjtime_r(&tn, D.ev+2);
 	D.t[2]=tn;
-	D.status[2]=_FREESPA_EV_OK;
+	D.status[2]=FREESPA_EV_OK;
 	D.E[2]=NAN;
 	Pn=SPA(put, delta_t, delta_ut1, lon, lat, e);
 	Pn=refract(Pn,gdip,e,p,T);
@@ -1138,7 +1138,7 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 		if (fabs(dip)>M_PI/2)
 		{
 			for (i=0;i<11;i++)
-				D.status[i]=_FREESPA_EV_ERR; 
+				D.status[i]=FREESPA_EV_ERR; 
 			return D;
 		}
 	}
@@ -1152,13 +1152,13 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 		
 	// compute events
 	i=3;	
-	if (SDMASK&_FREESPA_SUNRISE)
+	if (SDMASK&FREESPA_SUNRISE)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2+SUN_RADIUS, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&_FREESPA_SUNSET)
+	if (SDMASK&FREESPA_SUNSET)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2+SUN_RADIUS, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
@@ -1166,13 +1166,13 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	i++;
 	
 	dip+=deg2rad(6);
-	if (SDMASK&_FREESPA_CVDAWN)
+	if (SDMASK&FREESPA_CVDAWN)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&_FREESPA_CVDUSK)
+	if (SDMASK&FREESPA_CVDUSK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
@@ -1180,13 +1180,13 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	i++;
 	
 	dip+=SUN_RADIUS+deg2rad(6);
-	if (SDMASK&_FREESPA_NADAWN)
+	if (SDMASK&FREESPA_NADAWN)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&_FREESPA_NADUSK)
+	if (SDMASK&FREESPA_NADUSK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
@@ -1194,13 +1194,13 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	i++;
 	
 	dip+=deg2rad(6);
-	if (SDMASK&_FREESPA_ASDAWN)
+	if (SDMASK&FREESPA_ASDAWN)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&_FREESPA_ASDUSK)
+	if (SDMASK&FREESPA_ASDUSK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
@@ -1286,7 +1286,7 @@ JulianDay EQSO_i(struct tm *ut, int E, double *delta_t)
 	double T, W, L,S, JDE, dt;
 	if ((E<0)||(E>3))
 	{
-		JD.E=_FREESPA_GMTIMEF; // is this OK?
+		JD.E=FREESPA_GMTIMEF; // is this OK?
 		return JD;
 	}
 	JDE=Mean_EQSO(ut, E);

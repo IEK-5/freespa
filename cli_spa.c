@@ -166,7 +166,7 @@ solar_day NRELSolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 		fprintf(stderr, "Warning: NREL spa does not take a geometric dip into account\n");
 
 	for (i=0;i<11;i++)
-		D.status[i]=_FREESPA_EV_NA; 
+		D.status[i]=FREESPA_EV_NA; 
 	
 	spa.year=ut->tm_year+1900;
 	spa.month=ut->tm_mon+1;
@@ -201,7 +201,7 @@ solar_day NRELSolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	tt=t0+(FS_TIME_T)(3600*spa.suntransit);
 	gmjtime_r(&tt, D.ev+1);
 	D.t[1]=tt;
-	D.status[1]=_FREESPA_EV_OK;
+	D.status[1]=FREESPA_EV_OK;
 	D.E[1]=NAN;
 		
 	
@@ -213,7 +213,7 @@ solar_day NRELSolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	D.t[3]=t;
 	P=SPA_WrapperApp(D.ev+3, delta_t, delta_ut1, lon, lat,e, p, T);
 	D.E[3]=P.z-M_PI/2-SUN_RADIUS;
-	D.status[3]=_FREESPA_EV_OK;
+	D.status[3]=FREESPA_EV_OK;
 	
 	t=t0+(FS_TIME_T)(3600*spa.sunset);
 	if (t<tt)
@@ -222,7 +222,7 @@ solar_day NRELSolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	D.t[4]=t;
 	P=SPA_WrapperApp(D.ev+4, delta_t, delta_ut1, lon, lat,e, p, T);
 	D.E[4]=P.z-M_PI/2-SUN_RADIUS;
-	D.status[4]=_FREESPA_EV_OK;
+	D.status[4]=FREESPA_EV_OK;
 	// TODO match freespa return value
 	return D;
 }
