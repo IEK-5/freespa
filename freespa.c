@@ -988,6 +988,11 @@ int FindSolZenith(FS_TIME_T t1, FS_TIME_T t2, double z1, double z2, double *delt
 	if ((tt<t1)||(tt>t2))
 		tt=(t1+t2)/2;
 	put=gmjtime_r(&tt, &ut);
+	if (!put)
+		tt=(t1+t2)/2;
+	put=gmjtime_r(&tt, &ut);
+	if (!put)
+		return FREESPA_EV_ERR;
 	P=SPA(put, delta_t, delta_ut1, lon, lat, e);
 	P=refract(P,gdip,e,p,T);
 	tb=tt;
@@ -1025,6 +1030,12 @@ int FindSolZenith(FS_TIME_T t1, FS_TIME_T t2, double z1, double z2, double *delt
 		if (((tt-tmin)>MAXRAT*(tmax-tt))||(MAXRAT*(tt-tmin)<(tmax-tt)))
 			tt=(tmin+tmax)/2;
 		put=gmjtime_r(&tt, &ut);
+		if (!put)
+		{
+			(*E)=eb;
+			(*tz)=tb;
+			return FREESPA_EV_ERR;
+		}
 		P=SPA(put, delta_t, delta_ut1, lon, lat, e);
 		P=refract(P,gdip,e,p,T);
 		if (fabs(P.z-z)<fabs(eb))
@@ -1113,28 +1124,43 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 	tn=FindSolTime(tc+43200, 0, 0, 0, delta_t, delta_ut1, lon, lat);
 	
 	// previous low
-	put=gmjtime_r(&tp, D.ev);
 	D.t[0]=tp;
-	D.status[0]=FREESPA_EV_OK;
-	D.E[0]=NAN;
-	Pp=SPA(put, delta_t, delta_ut1, lon, lat, e);
-	Pp=refract(Pp,gdip,e,p,T);
-	
+	put=gmjtime_r(&tp, D.ev);
+	if (put)
+	{
+		D.status[0]=FREESPA_EV_OK;
+		D.E[0]=NAN;
+		Pp=SPA(put, delta_t, delta_ut1, lon, lat, e);
+		Pp=refract(Pp,gdip,e,p,T);
+	}
+	else
+		D.status[0]=FREESPA_EV_ERR;
+
 	// current transit
-	put=gmjtime_r(&tc, D.ev+1);
 	D.t[1]=tc;
-	D.status[1]=FREESPA_EV_OK;
-	D.E[1]=NAN;
-	Pc=SPA(put, delta_t, delta_ut1, lon, lat, e);
-	Pc=refract(Pc,gdip,e,p,T);
-	
+	put=gmjtime_r(&tc, D.ev+1);
+	if (put)
+	{
+		D.status[1]=FREESPA_EV_OK;
+		D.E[1]=NAN;
+		Pc=SPA(put, delta_t, delta_ut1, lon, lat, e);
+		Pc=refract(Pc,gdip,e,p,T);
+	}
+	else
+		D.status[1]=FREESPA_EV_ERR;
+
 	// next low
-	put=gmjtime_r(&tn, D.ev+2);
 	D.t[2]=tn;
-	D.status[2]=FREESPA_EV_OK;
-	D.E[2]=NAN;
-	Pn=SPA(put, delta_t, delta_ut1, lon, lat, e);
-	Pn=refract(Pn,gdip,e,p,T);
+	put=gmjtime_r(&tn, D.ev+2);
+	if (put)
+	{
+		D.status[2]=FREESPA_EV_OK;
+		D.E[2]=NAN;
+		Pn=SPA(put, delta_t, delta_ut1, lon, lat, e);
+		Pn=refract(Pn,gdip,e,p,T);
+	}
+	else
+		D.status[2]=FREESPA_EV_ERR;
 	
 	// geometric dip
 	if (gdip)
@@ -1156,61 +1182,67 @@ solar_day SolarDay(struct tm *ut, double *delta_t, double delta_ut1,
 		
 		
 	// compute events
-	i=3;	
-	if (SDMASK&FREESPA_SUNRISE)
+	// dawn events use the tp-tc interval; dusk events use tc-tn.
+	// skip an event if its required anchor failed (status remains FREESPA_EV_NA).
+	#define DAWN_OK (D.status[0]==FREESPA_EV_OK && D.status[1]==FREESPA_EV_OK)
+	#define DUSK_OK (D.status[1]==FREESPA_EV_OK && D.status[2]==FREESPA_EV_OK)
+	i=3;
+	if ((SDMASK&FREESPA_SUNRISE) && DAWN_OK)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2+SUN_RADIUS, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&FREESPA_SUNSET)
+	if ((SDMASK&FREESPA_SUNSET) && DUSK_OK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2+SUN_RADIUS, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	
+
 	dip+=deg2rad(6);
-	if (SDMASK&FREESPA_CVDAWN)
+	if ((SDMASK&FREESPA_CVDAWN) && DAWN_OK)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&FREESPA_CVDUSK)
+	if ((SDMASK&FREESPA_CVDUSK) && DUSK_OK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	
+
 	dip+=SUN_RADIUS+deg2rad(6);
-	if (SDMASK&FREESPA_NADAWN)
+	if ((SDMASK&FREESPA_NADAWN) && DAWN_OK)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&FREESPA_NADUSK)
+	if ((SDMASK&FREESPA_NADUSK) && DUSK_OK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	
+
 	dip+=deg2rad(6);
-	if (SDMASK&FREESPA_ASDAWN)
+	if ((SDMASK&FREESPA_ASDAWN) && DAWN_OK)
 	{
 		D.status[i]=FindSolZenith(tp, tc, Pp.z, Pc.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
-	if (SDMASK&FREESPA_ASDUSK)
+	if ((SDMASK&FREESPA_ASDUSK) && DUSK_OK)
 	{
 		D.status[i]=FindSolZenith(tc, tn, Pc.z, Pn.z, delta_t, delta_ut1, lon, lat, e, gdip, p, T, refract, dip+M_PI/2, D.t+i, D.E+i);
 		put=gmjtime_r(D.t+i, D.ev+i);
 	}
 	i++;
+	#undef DAWN_OK
+	#undef DUSK_OK
 	return D;
 	
 }
