@@ -979,7 +979,12 @@ int FindSolZenith(FS_TIME_T t1, FS_TIME_T t2, double z1, double z2, double *delt
 	
 	R=(double)(2*((z2<z1))-1); // sun rising (R=1.0) or falling (R=-1.0)
 	// first guess:
-	tt=t1+(FS_TIME_T)round(acos(z/b-a/b)/w);
+	{
+		double arg=z/b-a/b;
+		if (arg<-1.0) arg=-1.0;
+		if (arg> 1.0) arg= 1.0;
+		tt=t1+(FS_TIME_T)round(acos(arg)/w);
+	}
 	if ((tt<t1)||(tt>t2))
 		tt=(t1+t2)/2;
 	put=gmjtime_r(&tt, &ut);
