@@ -862,7 +862,7 @@ FS_TIME_T FindSolTime(FS_TIME_T t, int hour, int min, int sec, double *delta_t,
 	// first estimate, ignore EoT
 	gmjtime_r(&t, &nt);
 	// compute fraction of a day to shift time to target
-	dt=(double)(hour-nt.tm_hour)/24.4;
+	dt=(double)(hour-nt.tm_hour)/24.0;
 	dt+=(double)(min-nt.tm_min)/1440.0;
 	dt+=(double)(sec-nt.tm_sec)/86400.0;
 	// we limit dt to less than 0.5 days
@@ -883,7 +883,7 @@ FS_TIME_T FindSolTime(FS_TIME_T t, int hour, int min, int sec, double *delta_t,
 		Dn.JD+=(lon+E)/M_PI/2; 
 		JDgmtime(Dn, &nt);
 		// compute fraction of a day to shift the time D
-		dt=(double)(hour-nt.tm_hour)/24.4;
+		dt=(double)(hour-nt.tm_hour)/24.0;
 		dt+=(double)(min-nt.tm_min)/1440.0;
 		dt+=(double)(sec-nt.tm_sec)/86400.0;
 		if (dt>0.5)
