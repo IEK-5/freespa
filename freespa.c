@@ -40,6 +40,12 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+
+/* sincos() is a GNU/Apple extension; provide a portable fallback elsewhere.
+ * Define _GNU_SOURCE before including this file to use the faster glibc version. */
+#if !defined(_GNU_SOURCE) && !defined(__APPLE__)
+static inline void sincos(double x, double *s, double *c) { *s=sin(x); *c=cos(x); }
+#endif
 #include <limits.h>
 #include "freespa.h"
 #include "freespa_tables.h"
@@ -403,12 +409,13 @@ void Nutation_lon_obliquity(JulianDay JD, double *del_psi, double *del_eps)
 	x[4]=poly(ASC_LON_MOON, 4,JD.JCE);
     for (i = 0; i < NY; i++)
     {
+        double ss, cs;
         sum=0;
 		for (j = 0; j < 5; j++)
 			sum += x[j]*Y_Terms[i][j];
-			
-        sum_psi += (PE_Terms[i][0] + JD.JCE*PE_Terms[i][1])*sin(sum);
-        sum_eps += (PE_Terms[i][2] + JD.JCE*PE_Terms[i][3])*cos(sum);
+		sincos(sum, &ss, &cs);
+        sum_psi += (PE_Terms[i][0] + JD.JCE*PE_Terms[i][1])*ss;
+        sum_eps += (PE_Terms[i][2] + JD.JCE*PE_Terms[i][3])*cs;
     }
 
     *del_psi = sum_psi * deg2rad(1/36000000.0);
@@ -436,69 +443,83 @@ const double GSTA[] = {deg2rad(-1/38710000.0),deg2rad(0.000387933),0.0,deg2rad(2
 sol_pos solpos(double lon, double lat, double e, JulianDay JD, GeoCentricSolPos GP)
 {
 	double dtau, v, H, u, x, y;
-	double lambda, alpha, delta, xi;
+	double lambda, alpha, delta, xi, sin_xi;
 	double delta_prime, H_prime;
 	//double aplpha_prime;
 	double dpsi, deps, eps, dalpha;
 	double h;
+	double sin_lat, cos_lat, sin_eps, cos_eps;
+	double sin_lambda, cos_lambda, sin_u, cos_u;
+	double sin_H, cos_H, sin_delta, cos_delta;
+	double sin_dp, cos_dp, sin_Hp, cos_Hp;
 	sol_pos P;
 	P.E = 0;
-	
+
 	// aberation correction
 	dtau=deg2rad(-20.4898/3600.0)/GP.rad;
-	
+
 	// nutation and the obliquity of the ecliptic
 	Nutation_lon_obliquity(JD, &dpsi, &deps);
 	eps=deps+poly(ECLIPTIC_MEAN_OBLIQUITY,11,JD.JME/10)*deg2rad(1/3600.0);
-	
+
 	// aparent sun longitude
 	lambda=GP.lon+dpsi+dtau;
-	
-	// sidereal time at Greenwich 
+
+	sincos(lat,    &sin_lat,    &cos_lat);
+	sincos(eps,    &sin_eps,    &cos_eps);
+	sincos(lambda, &sin_lambda, &cos_lambda);
+
+	// sidereal time at Greenwich
 	v=poly(GSTA,4,JD.JC)+deg2rad(360.98564736629)*(JD.JD - JD0);
-	v+=dpsi*cos(eps);
-	
+	v+=dpsi*cos_eps;
+
 	// sun right ascension
-	alpha=atan2(sin(lambda)*cos(eps)-tan(GP.lat)*sin(eps),cos(lambda));
+	alpha=atan2(sin_lambda*cos_eps-tan(GP.lat)*sin_eps,cos_lambda);
 	if (alpha<0)
 		alpha+=2*M_PI;
-		
+
 	// sun declination
-	delta=asin(sin(GP.lat)*cos(eps)+cos(GP.lat)*sin(eps)*sin(lambda));
-	
+	delta=asin(sin(GP.lat)*cos_eps+cos(GP.lat)*sin_eps*sin_lambda);
+
 	// hour angle
-	H=v+lon-alpha; 
-	
+	H=v+lon-alpha;
+
 	// equatorial horizontal parallax of the sun
 	xi=deg2rad(8.794/3600.0)/GP.rad;
-	// term u
-	u=atan(0.99664719*tan(lat));
+	sin_xi=sin(xi);
+	// term u (atan2 form avoids recomputing tan(lat) from sin/cos)
+	u=atan2(0.99664719*sin_lat, cos_lat);
+	sincos(u, &sin_u, &cos_u);
 	// x & y
-	
-	x=cos(u)+e*cos(lat)/EARTH_R;
-	y=0.99664719*sin(u)+e*sin(lat)/EARTH_R;
-	
+	x=cos_u+e*cos_lat/EARTH_R;
+	y=0.99664719*sin_u+e*sin_lat/EARTH_R;
+
+	sincos(H,     &sin_H,     &cos_H);
+	sincos(delta, &sin_delta, &cos_delta);
+
 	// parallax in the sun right ascension
-	dalpha=atan2(-x*sin(xi)*sin(H),cos(delta)-x*sin(xi)*cos(H));
-	
+	dalpha=atan2(-x*sin_xi*sin_H,cos_delta-x*sin_xi*cos_H);
+
 	// topocentric sun right ascension
 	//alpha_prime=alpha+dalpha;
-	
+
 	// topocentric sun declination
-	delta_prime=atan2((sin(delta)-y*sin(xi))*cos(dalpha),cos(delta)-x*sin(xi)*cos(H));
-	
+	delta_prime=atan2((sin_delta-y*sin_xi)*cos(dalpha),cos_delta-x*sin_xi*cos_H);
+
 	// topocentric local hour angle
 	H_prime=H-dalpha;
-	
+	sincos(H_prime,     &sin_Hp, &cos_Hp);
+	sincos(delta_prime, &sin_dp, &cos_dp);
+
 	// topocentric elevation angle without atmospheric refraction correction
-	h=asin(sin(lat)*sin(delta_prime)+cos(lat)*cos(delta_prime)*cos(H_prime));
-	
+	h=asin(sin_lat*sin_dp+cos_lat*cos_dp*cos_Hp);
+
 	// compute sun zenith
 	P.z=M_PI/2-h;
-	
+
 	// compute sun azimuth
-	P.a=fmod(M_PI+atan2(sin(H_prime),cos(H_prime)*sin(lat)-tan(delta_prime)*cos(lat)),2*M_PI);
-	
+	P.a=fmod(M_PI+atan2(sin_Hp,cos_Hp*sin_lat-sin_dp/cos_dp*cos_lat),2*M_PI);
+
 	// limit angular range
 	P.z=fmod(P.z,2*M_PI);
 	if (P.z<0)

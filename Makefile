@@ -6,7 +6,8 @@ CC=gcc
 # CC=clang
 # CFLAGS=-O3 -flto
 # CFLAGS=-O3 -flto -march=native
-CFLAGS=-Ofast -flto -march=native
+# CFLAGS=-Ofast -flto -march=native
+CFLAGS=-Ofast -flto -march=native -D_GNU_SOURCE
 # CFLAGS=-Og -Wall -pedantic -flto -g
 
 ###### 32 bit linux
