@@ -229,7 +229,7 @@ struct tm *JDgmtime(JulianDay JD, struct tm *ut)
 	ut->tm_min=((int)d)%60;
 	d-=(double)ut->tm_min;
 	d/=60;
-	ut->tm_hour=((int)d)%60;
+	ut->tm_hour=((int)d)%24;
 	d-=(double)ut->tm_hour;
 	return ut;	
 }
